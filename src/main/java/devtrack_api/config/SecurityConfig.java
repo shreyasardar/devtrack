@@ -1,6 +1,8 @@
 
 package devtrack_api.config;
 
+import java.util.List;
+
 import devtrack_api.service.JwtAuthenticationFilter;
 
 import org.springframework.context.annotation.Bean;
@@ -14,6 +16,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableMethodSecurity
@@ -35,28 +40,53 @@ public class SecurityConfig {
             throws Exception {
 
         http
+
+
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            // Disable CSRF because we use stateless JWT authentication
             .csrf(csrf -> csrf.disable())
 
+            // Do not create HTTP sessions
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
 
-   .authorizeHttpRequests(auth -> auth
-    .dispatcherTypeMatchers(
-        jakarta.servlet.DispatcherType.ERROR
-    ).permitAll()
-    .requestMatchers("/api/auth/**", "/api/health").permitAll()
-    .anyRequest().authenticated()
-)
+            // Configure endpoint permissions
+            .authorizeHttpRequests(auth -> auth
 
+                // Allow Spring error dispatches
+                .dispatcherTypeMatchers(
+                    jakarta.servlet.DispatcherType.ERROR
+                ).permitAll()
+
+                // Public endpoints
+                .requestMatchers(
+                    "/api/auth/**",
+                    "/api/health",
+                    "/api/webhooks/github/**"
+                ).permitAll()
+
+                // All remaining endpoints require authentication
+                .anyRequest().authenticated()
+            )
+
+            // Handle authentication and authorization errors
             .exceptionHandling(exception -> exception
 
                 .authenticationEntryPoint((request, response, authException) -> {
 
-                    System.out.println("SECURITY: AUTHENTICATION ENTRY POINT");
-                    System.out.println("Request: " + request.getMethod()
-                            + " " + request.getRequestURI());
-                    System.out.println("Reason: " + authException.getMessage());
+                    System.out.println(
+                        "SECURITY: AUTHENTICATION ENTRY POINT"
+                    );
+
+                    System.out.println(
+                        "Request: " + request.getMethod()
+                        + " " + request.getRequestURI()
+                    );
+
+                    System.out.println(
+                        "Reason: " + authException.getMessage()
+                    );
 
                     response.sendError(
                         HttpStatus.UNAUTHORIZED.value(),
@@ -66,15 +96,25 @@ public class SecurityConfig {
 
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
 
-                    System.out.println("SECURITY: ACCESS DENIED HANDLER");
-                    System.out.println("Request: " + request.getMethod()
-                            + " " + request.getRequestURI());
-                    System.out.println("Reason: "
-                            + accessDeniedException.getMessage());
-                    System.out.println("Authentication: "
-                            + org.springframework.security.core.context
+                    System.out.println(
+                        "SECURITY: ACCESS DENIED HANDLER"
+                    );
+
+                    System.out.println(
+                        "Request: " + request.getMethod()
+                        + " " + request.getRequestURI()
+                    );
+
+                    System.out.println(
+                        "Reason: " + accessDeniedException.getMessage()
+                    );
+
+                    System.out.println(
+                        "Authentication: "
+                        + org.springframework.security.core.context
                             .SecurityContextHolder.getContext()
-                            .getAuthentication());
+                            .getAuthentication()
+                    );
 
                     response.sendError(
                         HttpStatus.FORBIDDEN.value(),
@@ -83,6 +123,7 @@ public class SecurityConfig {
                 })
             )
 
+            // Add JWT filter before username/password authentication
             .addFilterBefore(
                 jwtAuthenticationFilter,
                 UsernamePasswordAuthenticationFilter.class
@@ -90,4 +131,31 @@ public class SecurityConfig {
 
         return http.build();
     }
+
+@Bean
+public CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration configuration = new CorsConfiguration();
+
+    configuration.setAllowedOrigins(
+            List.of("http://localhost:5173")
+    );
+
+    configuration.setAllowedMethods(
+            List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+    );
+
+    configuration.setAllowedHeaders(
+            List.of("Authorization", "Content-Type")
+    );
+
+    configuration.setAllowCredentials(true);
+
+    UrlBasedCorsConfigurationSource source =
+            new UrlBasedCorsConfigurationSource();
+
+    source.registerCorsConfiguration("/**", configuration);
+
+    return source;
+}
+
 }

@@ -7,6 +7,7 @@ import devtrack_api.dto.AuthResponse;
 import devtrack_api.entity.User;
 import devtrack_api.enums.UserRole;
 import devtrack_api.repository.UserRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -88,4 +89,16 @@ public class AuthService {
             user.getRole()
         );
     }
+
+@Transactional
+public void resetUserPassword(String email, String newPassword) {
+
+    User user = userRepository.findByEmail(email.trim().toLowerCase())
+            .orElseThrow(() -> new RuntimeException("User not found"));
+
+    user.setPassword(passwordEncoder.encode(newPassword));
+
+    userRepository.save(user);
+}
+
 }

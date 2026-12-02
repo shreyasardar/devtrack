@@ -14,31 +14,26 @@ import devtrack_api.enums.UserRole;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
-@Transactional
 public class CommentService {
 
     private final CommentRepository commentRepository;
     private final IssueRepository issueRepository;
     private final UserRepository userRepository;
-    private final ActivityService activityService;
 
     public CommentService(
             CommentRepository commentRepository,
             IssueRepository issueRepository,
-            UserRepository userRepository,
-            ActivityService activityService) {
+            UserRepository userRepository) {
 
         this.commentRepository = commentRepository;
         this.issueRepository = issueRepository;
         this.userRepository = userRepository;
-        this.activityService = activityService;
     }
 
     // CONVERT ENTITY TO RESPONSE DTO
@@ -54,21 +49,25 @@ public class CommentService {
         );
     }
 
-    // CREATE COMMENT + ACTIVITY LOG
+    // CREATE COMMENT
+    @Transactional
     public CommentResponse createComment(
             Long projectId,
             Long issueId,
             CommentRequest request) {
 
+        // Verify issue exists
         Issue issue = issueRepository.findById(issueId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Issue not found with id: " + issueId));
 
+        // Verify issue belongs to project
         if (!issue.getProject().getId().equals(projectId)) {
             throw new ResourceNotFoundException(
                     "Issue not found in project: " + projectId);
         }
 
+        // Get currently authenticated user
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
 
@@ -78,20 +77,13 @@ public class CommentService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "User not found: " + email));
 
+        // Create comment
         Comment comment = new Comment();
         comment.setContent(request.getContent());
         comment.setIssue(issue);
         comment.setUser(user);
 
-        Comment savedComment = commentRepository.save(comment);
-
-        activityService.createActivity(
-                issueId,
-                "COMMENT_CREATED",
-                user.getName() + " added a comment"
-        );
-
-        return toResponse(savedComment);
+        return toResponse(commentRepository.save(comment));
     }
 
     // GET ALL COMMENTS FOR AN ISSUE
@@ -134,12 +126,13 @@ public class CommentService {
         boolean isAdmin = currentUser.getRole() == UserRole.ADMIN;
 
         if (!isOwner && !isAdmin) {
-            throw new AccessDeniedException(
+            throw new org.springframework.security.access.AccessDeniedException(
                     "You can only modify your own comments");
         }
     }
 
-    // UPDATE COMMENT + ACTIVITY LOG
+    // UPDATE COMMENT
+    @Transactional
     public CommentResponse updateComment(
             Long projectId,
             Long issueId,
@@ -160,18 +153,11 @@ public class CommentService {
 
         comment.setContent(request.getContent());
 
-        Comment savedComment = commentRepository.save(comment);
-
-        activityService.createActivity(
-                issueId,
-                "COMMENT_UPDATED",
-                "Comment " + commentId + " was updated"
-        );
-
-        return toResponse(savedComment);
+        return toResponse(commentRepository.save(comment));
     }
 
-    // DELETE COMMENT + ACTIVITY LOG
+    // DELETE COMMENT
+    @Transactional
     public void deleteComment(
             Long projectId,
             Long issueId,
@@ -190,11 +176,6 @@ public class CommentService {
         verifyCommentPermission(comment);
 
         commentRepository.delete(comment);
-
-        activityService.createActivity(
-                issueId,
-                "COMMENT_DELETED",
-                "Comment " + commentId + " was deleted"
-        );
     }
+
 }

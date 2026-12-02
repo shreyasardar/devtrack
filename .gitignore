@@ -45,3 +45,23 @@ devtrack.db-shm
 
 ### Logs ###
 *.log
+
+
+
+# Database files
+*.db
+*.db-shm
+*.db-wal
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Maven build output
+target/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
