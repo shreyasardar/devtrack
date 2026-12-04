@@ -1,4 +1,4 @@
-
+import "./ProjectDetails.css";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
@@ -420,7 +420,7 @@ function ProjectDetails() {
         ) : (
           <div className="project-list">
             {issues.map((issue) => (
-              <div className="project-item" key={issue.id}>
+              <div className="project-item issue-item" key={issue.id}>
                 <div className="project-symbol purple">
                   <AlertCircle size={20} />
                 </div>
@@ -548,7 +548,7 @@ function ProjectDetails() {
                       <p style={{ color: "#ff6b6b" }}>{editError}</p>
                     )}
 
-                    <div style={{ display: "flex", gap: "10px" }}>
+                    <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                       <button
                         type="submit"
                         className="create-button"
@@ -575,15 +575,7 @@ function ProjectDetails() {
                 )}
 
                 {/* Issue Comments */}
-                <div
-                  style={{
-                    flexBasis: "100%",
-                    width: "100%",
-                    marginTop: "16px",
-                    paddingTop: "16px",
-                    borderTop: "1px solid #303442",
-                  }}
-                >
+                <div className="issue-comments-wrapper">
                   <IssueComments
                     projectId={Number(projectId)}
                     issueId={issue.id}

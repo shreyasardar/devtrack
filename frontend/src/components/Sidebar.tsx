@@ -1,4 +1,3 @@
-
 import {
   LayoutDashboard,
   FolderKanban,
@@ -13,6 +12,11 @@ import {
 import { NavLink, useNavigate } from "react-router-dom";
 import { logout, getCurrentUser } from "../services/auth";
 
+interface SidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
 const navigation = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard },
   { name: "Projects", path: "/projects", icon: FolderKanban },
@@ -20,21 +24,23 @@ const navigation = [
   { name: "Notifications", path: "/notifications", icon: Bell },
 ];
 
-function Sidebar() {
+function Sidebar({ isOpen, onClose }: SidebarProps) {
   const navigate = useNavigate();
   const user = getCurrentUser();
 
   const handleLogout = () => {
     logout();
+    onClose();
     navigate("/login", { replace: true });
   };
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${isOpen ? "sidebar-visible" : ""}`}>
       <div className="sidebar-brand">
         <div className="brand-icon">
           <GitBranch size={22} />
         </div>
+
         <span>DevTrack</span>
         <ChevronDown size={16} className="brand-chevron" />
       </div>
@@ -50,6 +56,7 @@ function Sidebar() {
               key={item.name}
               to={item.path}
               end={item.path === "/"}
+              onClick={onClose}
               className={({ isActive }) =>
                 `nav-item ${isActive ? "active" : ""}`
               }
@@ -62,7 +69,11 @@ function Sidebar() {
       </nav>
 
       <div className="sidebar-bottom">
-        <NavLink to="/settings" className="nav-item">
+        <NavLink
+          to="/settings"
+          className="nav-item"
+          onClick={onClose}
+        >
           <Settings size={18} />
           <span>Settings</span>
         </NavLink>

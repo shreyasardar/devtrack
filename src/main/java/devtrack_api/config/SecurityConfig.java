@@ -16,6 +16,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -40,9 +41,9 @@ public class SecurityConfig {
             throws Exception {
 
         http
-
-
+            // Configure CORS
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
             // Disable CSRF because we use stateless JWT authentication
             .csrf(csrf -> csrf.disable())
 
@@ -132,30 +133,44 @@ public class SecurityConfig {
         return http.build();
     }
 
-@Bean
-public CorsConfigurationSource corsConfigurationSource() {
-    CorsConfiguration configuration = new CorsConfiguration();
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
 
-    configuration.setAllowedOrigins(
-            List.of("http://localhost:5173")
-    );
+        CorsConfiguration configuration = new CorsConfiguration();
 
-    configuration.setAllowedMethods(
-            List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-    );
+        // Allow both localhost and 127.0.0.1
+        configuration.setAllowedOrigins(
+            List.of(
+                "http://localhost:5173",
+                "http://127.0.0.1:5173"
+            )
+        );
 
-    configuration.setAllowedHeaders(
-            List.of("Authorization", "Content-Type")
-    );
+        configuration.setAllowedMethods(
+            List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS"
+            )
+        );
 
-    configuration.setAllowCredentials(true);
+        configuration.setAllowedHeaders(
+            List.of(
+                "Authorization",
+                "Content-Type"
+            )
+        );
 
-    UrlBasedCorsConfigurationSource source =
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source =
             new UrlBasedCorsConfigurationSource();
 
-    source.registerCorsConfiguration("/**", configuration);
+        source.registerCorsConfiguration("/**", configuration);
 
-    return source;
-}
-
+        return source;
+    }
 }

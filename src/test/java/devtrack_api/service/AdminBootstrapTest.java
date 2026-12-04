@@ -1,5 +1,7 @@
 
-package devtrack_api.config;
+package devtrack_api.service;
+
+import devtrack_api.config.AdminBootstrap;
 
 import devtrack_api.entity.User;
 import devtrack_api.enums.UserRole;

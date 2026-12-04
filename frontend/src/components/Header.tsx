@@ -1,9 +1,20 @@
+import { Search, Plus, Bell, Menu } from "lucide-react";
 
-import { Search, Plus, Bell } from "lucide-react";
+interface HeaderProps {
+  onMenuClick: () => void;
+}
 
-function Header() {
+function Header({ onMenuClick }: HeaderProps) {
   return (
     <header className="header">
+      <button
+        className="mobile-menu-button"
+        onClick={onMenuClick}
+        aria-label="Open navigation menu"
+      >
+        <Menu size={22} />
+      </button>
+
       <div className="header-title">
         <h2>Workspace</h2>
         <p>Manage your projects and track progress.</p>
@@ -23,7 +34,7 @@ function Header() {
 
         <button className="create-button">
           <Plus size={18} />
-          New Issue
+          <span>New Issue</span>
         </button>
       </div>
     </header>

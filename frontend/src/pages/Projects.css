@@ -1,0 +1,201 @@
+/* =========================================
+   PROJECTS PAGE
+========================================= */
+
+.projects-welcome {
+  gap: 20px;
+}
+
+.projects-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.projects-form-panel {
+  margin-bottom: 24px;
+}
+
+.projects-form-field {
+  margin-bottom: 16px;
+}
+
+.projects-form-field label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #c4c7d1;
+  font-weight: 600;
+}
+
+.projects-form-field input,
+.projects-form-field textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.projects-error {
+  color: #ff6b6b;
+  margin-bottom: 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.projects-list-panel {
+  min-width: 0;
+}
+
+.projects-list {
+  width: 100%;
+  min-width: 0;
+}
+
+.clickable-project {
+  cursor: pointer;
+  transition: background 0.2s ease;
+  border-radius: 8px;
+}
+
+.clickable-project:hover {
+  background: #1b1e29;
+}
+
+.clickable-project:focus-visible {
+  outline: 2px solid #a995ff;
+  outline-offset: 3px;
+}
+
+.clickable-project .project-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.projects-state {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  color: #858999;
+}
+
+.projects-state h4 {
+  color: #e5e7eb;
+  font-size: 14px;
+}
+
+.projects-state p {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Mobile Projects page */
+@media (max-width: 650px) {
+  .projects-welcome {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .projects-welcome h1 {
+    font-size: 19px;
+  }
+
+  .projects-welcome p {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .projects-actions {
+    width: 100%;
+    gap: 9px;
+  }
+
+  .projects-actions button {
+    min-height: 38px;
+    justify-content: center;
+  }
+
+  .projects-form-panel,
+  .projects-list-panel {
+    padding: 14px;
+  }
+
+  .projects-list .project-item {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+    padding: 15px 0;
+  }
+
+  .projects-list .project-symbol {
+    width: 38px;
+    height: 38px;
+  }
+
+  .projects-list .project-details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .projects-list .project-details h4 {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .projects-list .project-details p {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .projects-list .project-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .projects-list .project-progress {
+    align-items: flex-end;
+    gap: 5px;
+  }
+
+  .projects-list .project-progress strong {
+    font-size: 11px;
+  }
+
+  .projects-list .project-progress span {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+}
+
+/* Extra small screens */
+@media (max-width: 380px) {
+  .projects-actions {
+    flex-wrap: wrap;
+  }
+
+  .projects-actions button {
+    flex: 1;
+  }
+
+  .projects-list .project-item {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .projects-list .project-symbol {
+    width: 34px;
+    height: 34px;
+  }
+}
