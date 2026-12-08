@@ -133,44 +133,47 @@ public class SecurityConfig {
         return http.build();
     }
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+   
+@Bean
+public CorsConfigurationSource corsConfigurationSource() {
 
-        CorsConfiguration configuration = new CorsConfiguration();
+    CorsConfiguration configuration = new CorsConfiguration();
 
-        // Allow both localhost and 127.0.0.1
-        configuration.setAllowedOrigins(
-            List.of(
-                "http://localhost:5173",
-                "http://127.0.0.1:5173"
-            )
-        );
+    // Allow local development and deployed frontend
+    configuration.setAllowedOrigins(
+        List.of(
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "https://devtrack-bv1.pages.dev"
+        )
+    );
 
-        configuration.setAllowedMethods(
-            List.of(
-                "GET",
-                "POST",
-                "PUT",
-                "PATCH",
-                "DELETE",
-                "OPTIONS"
-            )
-        );
+    configuration.setAllowedMethods(
+        List.of(
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+            "OPTIONS"
+        )
+    );
 
-        configuration.setAllowedHeaders(
-            List.of(
-                "Authorization",
-                "Content-Type"
-            )
-        );
+    configuration.setAllowedHeaders(
+        List.of(
+            "Authorization",
+            "Content-Type"
+        )
+    );
 
-        configuration.setAllowCredentials(true);
+    configuration.setAllowCredentials(true);
 
-        UrlBasedCorsConfigurationSource source =
-            new UrlBasedCorsConfigurationSource();
+    UrlBasedCorsConfigurationSource source =
+        new UrlBasedCorsConfigurationSource();
 
-        source.registerCorsConfiguration("/**", configuration);
+    source.registerCorsConfiguration("/**", configuration);
 
-        return source;
-    }
+    return source;
+}
+
 }
