@@ -49,8 +49,8 @@ public class IssueService {
             UserRepository userRepository,
             LabelRepository labelRepository,
             ActivityService activityService,
-            NotificationService notificationService
-    ) {
+            NotificationService notificationService) {
+
         this.issueRepository = issueRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
@@ -92,8 +92,7 @@ public class IssueService {
     // CREATE ISSUE + AUTOMATIC ACTIVITY LOG
     public IssueResponse createIssue(
             Long projectId,
-            IssueRequest request
-    ) {
+            IssueRequest request) {
 
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() ->
@@ -125,8 +124,7 @@ public class IssueService {
     @Transactional(readOnly = true)
     public IssueResponse getIssueById(
             Long projectId,
-            Long issueId
-    ) {
+            Long issueId) {
 
         Issue issue = issueRepository.findById(issueId)
                 .orElseThrow(() ->
@@ -155,8 +153,7 @@ public class IssueService {
             int page,
             int size,
             String sortBy,
-            String direction
-    ) {
+            String direction) {
 
         if (!projectRepository.existsById(projectId)) {
             throw new ResourceNotFoundException(
@@ -189,8 +186,9 @@ public class IssueService {
                 Sort.by(sortDirection, sortBy)
         );
 
-        String searchTerm = (search == null || search.isBlank())
-                ? null : search.trim();
+        // Use an empty string instead of null for PostgreSQL.
+        String searchTerm = (search == null)
+                ? "" : search.trim();
 
         Page<Issue> issues = issueRepository.searchAndFilterIssues(
                 projectId,
@@ -207,8 +205,7 @@ public class IssueService {
     public IssueResponse updateIssueStatus(
             Long projectId,
             Long issueId,
-            IssueStatus newStatus
-    ) {
+            IssueStatus newStatus) {
 
         Issue issue = issueRepository.findById(issueId)
                 .orElseThrow(() ->
@@ -255,82 +252,73 @@ public class IssueService {
         return toResponse(savedIssue);
     }
 
-    // UPDATE ISSUE DETAILS
-   
-// UPDATE ISSUE DETAILS + AUTOMATIC ACTIVITY LOG
-public IssueResponse updateIssue(
-        Long projectId,
-        Long issueId,
-        IssueRequest request
-) {
+    // UPDATE ISSUE DETAILS + AUTOMATIC ACTIVITY LOG
+    public IssueResponse updateIssue(
+            Long projectId,
+            Long issueId,
+            IssueRequest request) {
 
-    Issue issue = issueRepository.findById(issueId)
-            .orElseThrow(() ->
-                    new ResourceNotFoundException(
-                            "Issue not found with ID: " + issueId
-                    )
+        Issue issue = issueRepository.findById(issueId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Issue not found with ID: " + issueId
+                        )
+                );
+
+        if (!issue.getProject().getId().equals(projectId)) {
+            throw new ResourceNotFoundException(
+                    "Issue does not belong to this project"
             );
+        }
 
-    if (!issue.getProject().getId().equals(projectId)) {
-        throw new ResourceNotFoundException(
-                "Issue does not belong to this project"
-        );
+        String oldTitle = issue.getTitle();
+        String oldDescription = issue.getDescription();
+        IssuePriority oldPriority = issue.getPriority();
+
+        issue.setTitle(request.getTitle());
+        issue.setDescription(request.getDescription());
+        issue.setPriority(request.getPriority());
+
+        Issue savedIssue = issueRepository.save(issue);
+
+        StringBuilder details = new StringBuilder();
+
+        if (!oldTitle.equals(savedIssue.getTitle())) {
+            details.append("Title changed from '")
+                    .append(oldTitle)
+                    .append("' to '")
+                    .append(savedIssue.getTitle())
+                    .append("'. ");
+        }
+
+        if (!java.util.Objects.equals(
+                oldDescription, savedIssue.getDescription())) {
+            details.append("Description updated. ");
+        }
+
+        if (oldPriority != savedIssue.getPriority()) {
+            details.append("Priority changed from ")
+                    .append(oldPriority)
+                    .append(" to ")
+                    .append(savedIssue.getPriority())
+                    .append(". ");
+        }
+
+        if (details.length() > 0) {
+            activityService.createActivity(
+                    savedIssue.getId(),
+                    "ISSUE_UPDATED",
+                    details.toString().trim()
+            );
+        }
+
+        return toResponse(savedIssue);
     }
-
-    // Store old values before updating
-    String oldTitle = issue.getTitle();
-    String oldDescription = issue.getDescription();
-    IssuePriority oldPriority = issue.getPriority();
-
-    // Update issue fields
-    issue.setTitle(request.getTitle());
-    issue.setDescription(request.getDescription());
-    issue.setPriority(request.getPriority());
-
-    Issue savedIssue = issueRepository.save(issue);
-
-    // Build activity details only for fields that changed
-    StringBuilder details = new StringBuilder();
-
-    if (!oldTitle.equals(savedIssue.getTitle())) {
-        details.append("Title changed from '")
-                .append(oldTitle)
-                .append("' to '")
-                .append(savedIssue.getTitle())
-                .append("'. ");
-    }
-
-    if (!java.util.Objects.equals(
-            oldDescription, savedIssue.getDescription())) {
-        details.append("Description updated. ");
-    }
-
-    if (oldPriority != savedIssue.getPriority()) {
-        details.append("Priority changed from ")
-                .append(oldPriority)
-                .append(" to ")
-                .append(savedIssue.getPriority())
-                .append(". ");
-    }
-
-    // Log only if something actually changed
-    if (details.length() > 0) {
-        activityService.createActivity(
-                savedIssue.getId(),
-                "ISSUE_UPDATED",
-                details.toString().trim()
-        );
-    }
-
-    return toResponse(savedIssue);
-}
-
 
     // DELETE ISSUE
     public void deleteIssue(
             Long projectId,
-            Long issueId
-    ) {
+            Long issueId) {
 
         Issue issue = issueRepository.findById(issueId)
                 .orElseThrow(() ->
@@ -352,8 +340,7 @@ public IssueResponse updateIssue(
     public IssueResponse assignIssue(
             Long projectId,
             Long issueId,
-            Long userId
-    ) {
+            Long userId) {
 
         Issue issue = issueRepository.findById(issueId)
                 .orElseThrow(() ->
@@ -390,24 +377,21 @@ public IssueResponse updateIssue(
                 "ISSUE_ASSIGNED",
                 "Issue assigned to " + user.getName()
         );
+
         notificationService.createNotification(
-        user.getId(),
-        "You have been assigned issue #" + savedIssue.getId()
-                + ": " + savedIssue.getTitle()
-);
+                user.getId(),
+                "You have been assigned issue #" + savedIssue.getId()
+                        + ": " + savedIssue.getTitle()
+        );
 
         return toResponse(savedIssue);
-        
     }
 
-    // ASSIGN LABEL TO ISSUE
-    
     // ASSIGN LABEL TO ISSUE + AUTOMATIC ACTIVITY LOG
     public IssueResponse assignLabel(
             Long projectId,
             Long issueId,
-            Long labelId
-    ) {
+            Long labelId) {
 
         Issue issue = issueRepository.findById(issueId)
                 .orElseThrow(() ->
@@ -430,12 +414,10 @@ public IssueResponse updateIssue(
                         )
                 );
 
-        // Add label only if it is not already assigned
         boolean added = issue.getLabels().add(label);
 
         Issue savedIssue = issueRepository.save(issue);
 
-        // Log only when a new label is assigned
         if (added) {
             activityService.createActivity(
                     savedIssue.getId(),
@@ -447,15 +429,11 @@ public IssueResponse updateIssue(
         return toResponse(savedIssue);
     }
 
-
-    // REMOVE LABEL FROM ISSUE
-   
     // REMOVE LABEL FROM ISSUE + AUTOMATIC ACTIVITY LOG
     public IssueResponse removeLabel(
             Long projectId,
             Long issueId,
-            Long labelId
-    ) {
+            Long labelId) {
 
         Issue issue = issueRepository.findById(issueId)
                 .orElseThrow(() ->
@@ -478,7 +456,6 @@ public IssueResponse updateIssue(
                         )
                 );
 
-        // Remove label
         if (!issue.getLabels().remove(label)) {
             throw new IllegalArgumentException(
                     "This label is not assigned to the issue"
@@ -496,13 +473,11 @@ public IssueResponse updateIssue(
         return toResponse(savedIssue);
     }
 
-
     // GET ISSUES BY LABEL
     @Transactional(readOnly = true)
     public List<IssueResponse> getIssuesByLabel(
             Long projectId,
-            Long labelId
-    ) {
+            Long labelId) {
 
         Label label = labelRepository
                 .findByIdAndProjectId(labelId, projectId)
@@ -522,6 +497,4 @@ public IssueResponse updateIssue(
                 .map(this::toResponse)
                 .toList();
     }
-
-
 }

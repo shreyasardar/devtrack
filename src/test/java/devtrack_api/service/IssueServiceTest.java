@@ -74,6 +74,7 @@ class IssueServiceTest {
     void createIssueShouldSaveIssueAndLogActivity() {
         when(projectRepository.findById(1L))
                 .thenReturn(Optional.of(createProject()));
+
         when(issueRepository.save(any(Issue.class)))
                 .thenAnswer(invocation -> {
                     Issue issue = invocation.getArgument(0);
@@ -130,8 +131,13 @@ class IssueServiceTest {
     @Test
     void getProjectIssuesShouldReturnPage() {
         when(projectRepository.existsById(1L)).thenReturn(true);
+
         when(issueRepository.searchAndFilterIssues(
-                eq(1L), isNull(), isNull(), isNull(), any()
+                eq(1L),
+                eq(""),
+                isNull(),
+                isNull(),
+                any()
         )).thenReturn(new PageImpl<>(List.of(createIssue())));
 
         var result = issueService.getProjectIssues(
@@ -187,6 +193,7 @@ class IssueServiceTest {
 
         when(issueRepository.findById(2L))
                 .thenReturn(Optional.of(issue));
+
         when(issueRepository.save(any(Issue.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -230,6 +237,7 @@ class IssueServiceTest {
 
         when(issueRepository.findById(2L))
                 .thenReturn(Optional.of(issue));
+
         when(issueRepository.save(any(Issue.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -250,6 +258,7 @@ class IssueServiceTest {
 
         when(issueRepository.findById(2L))
                 .thenReturn(Optional.of(issue));
+
         when(issueRepository.save(any(Issue.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -294,8 +303,10 @@ class IssueServiceTest {
 
         when(issueRepository.findById(2L))
                 .thenReturn(Optional.of(issue));
+
         when(userRepository.findById(5L))
                 .thenReturn(Optional.of(developer));
+
         when(issueRepository.save(any(Issue.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -307,6 +318,7 @@ class IssueServiceTest {
         verify(activityService).createActivity(
                 2L, "ISSUE_ASSIGNED", "Issue assigned to Developer"
         );
+
         verify(notificationService).createNotification(
                 5L, "You have been assigned issue #2: Fix login bug"
         );
@@ -321,6 +333,7 @@ class IssueServiceTest {
 
         when(issueRepository.findById(2L))
                 .thenReturn(Optional.of(issue));
+
         when(userRepository.findById(5L))
                 .thenReturn(Optional.of(manager));
 
@@ -335,6 +348,7 @@ class IssueServiceTest {
     void assignIssueShouldThrowWhenUserMissing() {
         when(issueRepository.findById(2L))
                 .thenReturn(Optional.of(createIssue()));
+
         when(userRepository.findById(5L))
                 .thenReturn(Optional.empty());
 
@@ -354,14 +368,17 @@ class IssueServiceTest {
 
         when(issueRepository.findById(2L))
                 .thenReturn(Optional.of(issue));
+
         when(labelRepository.findByIdAndProjectId(7L, 1L))
                 .thenReturn(Optional.of(label));
+
         when(issueRepository.save(any(Issue.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         issueService.assignLabel(1L, 2L, 7L);
 
         assertTrue(issue.getLabels().contains(label));
+
         verify(activityService).createActivity(
                 2L, "LABEL_ASSIGNED", "Label 'Bug' assigned to issue"
         );
@@ -381,8 +398,10 @@ class IssueServiceTest {
 
         when(issueRepository.findById(2L))
                 .thenReturn(Optional.of(issue));
+
         when(labelRepository.findByIdAndProjectId(7L, 1L))
                 .thenReturn(Optional.of(label));
+
         when(issueRepository.save(any(Issue.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -407,14 +426,17 @@ class IssueServiceTest {
 
         when(issueRepository.findById(2L))
                 .thenReturn(Optional.of(issue));
+
         when(labelRepository.findByIdAndProjectId(7L, 1L))
                 .thenReturn(Optional.of(label));
+
         when(issueRepository.save(any(Issue.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         issueService.removeLabel(1L, 2L, 7L);
 
         assertFalse(issue.getLabels().contains(label));
+
         verify(activityService).createActivity(
                 2L, "LABEL_REMOVED", "Label 'Bug' removed from issue"
         );
@@ -431,6 +453,7 @@ class IssueServiceTest {
 
         when(issueRepository.findById(2L))
                 .thenReturn(Optional.of(issue));
+
         when(labelRepository.findByIdAndProjectId(7L, 1L))
                 .thenReturn(Optional.of(label));
 
@@ -446,6 +469,7 @@ class IssueServiceTest {
 
         when(labelRepository.findByIdAndProjectId(7L, 1L))
                 .thenReturn(Optional.of(label));
+
         when(issueRepository.findDistinctByProjectIdAndLabelsId(1L, 7L))
                 .thenReturn(List.of(createIssue()));
 
