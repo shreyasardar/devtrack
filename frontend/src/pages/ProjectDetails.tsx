@@ -38,7 +38,8 @@ import type { Label } from "../services/label";
 
 import { getCurrentUser } from "../services/auth";
 import IssueComments from "../components/IssueComments";
-
+import { getProjectCommits } from "../services/gitCommit";
+import type { GitCommit } from "../services/gitCommit";
 type IssueStatus = "OPEN" | "IN_PROGRESS" | "DONE";
 type IssuePriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
@@ -89,7 +90,9 @@ function ProjectDetails() {
   const [labelError, setLabelError] = useState("");
   const [selectedLabels, setSelectedLabels] = useState<Record<number, string>>({});
   const [labelActionIssueId, setLabelActionIssueId] = useState<number | null>(null);
-
+  const [commits, setCommits] = useState<GitCommit[]>([]);
+const [commitsLoading, setCommitsLoading] = useState(true);
+const [commitsError, setCommitsError] = useState("");
   // Fetch issues
   const fetchIssues = async () => {
     if (!projectId) return;
@@ -122,6 +125,24 @@ function ProjectDetails() {
     }
   };
 
+
+  // Fetch project GitHub commits
+const fetchCommits = async () => {
+  if (!projectId) return;
+
+  try {
+    setCommitsLoading(true);
+    setCommitsError("");
+
+    const data = await getProjectCommits(Number(projectId));
+    setCommits(data);
+  } catch (err) {
+    console.error("Failed to fetch GitHub commits:", err);
+    setCommitsError("Unable to load GitHub commits.");
+  } finally {
+    setCommitsLoading(false);
+  }
+};
   // Fetch project details
   useEffect(() => {
     const fetchProject = async () => {
@@ -145,11 +166,11 @@ function ProjectDetails() {
   }, [projectId]);
 
   // Fetch issues and labels when project changes
-  useEffect(() => {
-    fetchIssues();
-    fetchLabels();
-  }, [projectId]);
-
+ useEffect(() => {
+  fetchIssues();
+  fetchLabels();
+  fetchCommits();
+}, [projectId]);
   // Create issue
   const handleCreateIssue = async (
     event: React.FormEvent<HTMLFormElement>
@@ -945,6 +966,98 @@ function ProjectDetails() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+            {/* GitHub Commits Section */}
+      <div className="panel" style={{ marginTop: "24px" }}>
+        <div className="panel-header">
+          <div>
+            <h3>
+              <GitBranch
+                size={18}
+                style={{ verticalAlign: "middle", marginRight: "8px" }}
+              />
+              GitHub Commits
+            </h3>
+            <p>{commits.length} linked commits</p>
+          </div>
+
+          <button
+            type="button"
+            className="create-button"
+            onClick={fetchCommits}
+            disabled={commitsLoading}
+          >
+            {commitsLoading ? "Refreshing..." : "Refresh"}
+          </button>
+        </div>
+
+        {commitsLoading ? (
+          <p>Loading GitHub commits...</p>
+        ) : commitsError ? (
+          <p style={{ color: "#ff6b6b" }}>{commitsError}</p>
+        ) : commits.length === 0 ? (
+          <p style={{ color: "#999" }}>
+            No linked commits found. Include an issue reference such as #4
+            in your Git commit message to link it automatically.
+          </p>
+        ) : (
+          <div className="project-list">
+            {commits.map((commit) => {
+              const linkedIssue = issues.find(
+                (issue) => issue.id === commit.issueId
+              );
+
+              return (
+                <div className="project-item" key={commit.id}>
+                  <div className="project-symbol purple">
+                    <GitBranch size={20} />
+                  </div>
+
+                  <div className="project-details">
+                    <h4>{commit.message}</h4>
+
+                    <p>
+                      Author: {commit.authorName || "Unknown"}
+                      {commit.authorEmail
+                        ? ` (${commit.authorEmail})`
+                        : ""}
+                    </p>
+
+                    <p>
+                      Commit date:{" "}
+                      {commit.committedAt
+                        ? new Date(commit.committedAt).toLocaleString()
+                        : "Not available"}
+                    </p>
+
+                    <p>
+                      Linked issue:{" "}
+                      {linkedIssue
+                        ? `#${linkedIssue.id} ${linkedIssue.title}`
+                        : `#${commit.issueId}`}
+                    </p>
+
+                    <p>
+                      Commit:{" "}
+                      <code>
+                        {commit.commitHash.slice(0, 7)}
+                      </code>
+                    </p>
+
+                    <a
+                      href={commit.commitUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="project-link"
+                    >
+                      View on GitHub
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
