@@ -32,6 +32,11 @@ public class GitHubApiService {
         this.objectMapper = objectMapper;
         this.githubToken = githubToken;
 
+        System.out.println(
+    "GitHub token loaded: "
+    + (githubToken != null && !githubToken.isBlank())
+);
+
         this.httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_2)
                 .connectTimeout(Duration.ofSeconds(10))
