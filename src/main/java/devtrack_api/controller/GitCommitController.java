@@ -24,6 +24,7 @@ public class GitCommitController {
         this.gitCommitService = gitCommitService;
     }
 
+    
     // Link a GitHub commit to an issue
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'DEVELOPER')")
     @PostMapping("/issues/{issueId}/commits")
