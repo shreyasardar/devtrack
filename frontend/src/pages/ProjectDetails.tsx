@@ -1,3 +1,4 @@
+
 import "./ProjectDetails.css";
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -11,6 +12,7 @@ import {
   Pencil,
   Save,
   Trash2,
+  Tag,
 } from "lucide-react";
 
 import { getProject } from "../services/project";
@@ -24,6 +26,15 @@ import {
   deleteIssue,
 } from "../services/issue";
 import type { Issue } from "../services/issue";
+
+import {
+  getProjectLabels,
+  createLabel,
+  deleteLabel,
+  assignLabel,
+  removeLabel,
+} from "../services/label";
+import type { Label } from "../services/label";
 
 import { getCurrentUser } from "../services/auth";
 import IssueComments from "../components/IssueComments";
@@ -40,6 +51,7 @@ function ProjectDetails() {
 
   const [project, setProject] = useState<Project | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
+  const [labels, setLabels] = useState<Label[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [issuesLoading, setIssuesLoading] = useState(true);
@@ -67,6 +79,15 @@ function ProjectDetails() {
   const [updatingIssueId, setUpdatingIssueId] = useState<number | null>(null);
   const [deletingIssueId, setDeletingIssueId] = useState<number | null>(null);
 
+  // Label state
+  const [showLabelForm, setShowLabelForm] = useState(false);
+  const [labelName, setLabelName] = useState("");
+  const [labelDescription, setLabelDescription] = useState("");
+  const [labelColor, setLabelColor] = useState("#8B5CF6");
+  const [labelError, setLabelError] = useState("");
+  const [selectedLabels, setSelectedLabels] = useState<Record<number, string>>({});
+  const [labelActionIssueId, setLabelActionIssueId] = useState<number | null>(null);
+
   // Fetch issues
   const fetchIssues = async () => {
     if (!projectId) return;
@@ -82,6 +103,20 @@ function ProjectDetails() {
       setIssuesError("Unable to load project issues.");
     } finally {
       setIssuesLoading(false);
+    }
+  };
+
+  // Fetch project labels
+  const fetchLabels = async () => {
+    if (!projectId) return;
+
+    try {
+      setLabelError("");
+      const data = await getProjectLabels(Number(projectId));
+      setLabels(data);
+    } catch (err) {
+      console.error("Failed to fetch labels:", err);
+      setLabelError("Unable to load project labels.");
     }
   };
 
@@ -107,9 +142,10 @@ function ProjectDetails() {
     fetchProject();
   }, [projectId]);
 
-  // Fetch issues when project changes
+  // Fetch issues and labels when project changes
   useEffect(() => {
     fetchIssues();
+    fetchLabels();
   }, [projectId]);
 
   // Create issue
@@ -239,6 +275,102 @@ function ProjectDetails() {
     }
   };
 
+  // Create project label
+  const handleCreateLabel = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+
+    if (!projectId || !labelName.trim()) return;
+
+    try {
+      setLabelError("");
+
+      await createLabel(Number(projectId), {
+        name: labelName.trim(),
+        description: labelDescription.trim(),
+        color: labelColor,
+      });
+
+      setLabelName("");
+      setLabelDescription("");
+      setLabelColor("#8B5CF6");
+      setShowLabelForm(false);
+
+      await fetchLabels();
+    } catch (err) {
+      console.error("Failed to create label:", err);
+      setLabelError("Unable to create label. It may already exist.");
+    }
+  };
+
+  // Delete project label
+  const handleDeleteLabel = async (labelId: number) => {
+    if (!projectId) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this label?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setLabelError("");
+      await deleteLabel(Number(projectId), labelId);
+      await fetchLabels();
+      await fetchIssues();
+    } catch (err) {
+      console.error("Failed to delete label:", err);
+      setLabelError("Unable to delete label.");
+    }
+  };
+
+  // Assign label to issue
+  const handleAssignLabel = async (issueId: number) => {
+    if (!projectId) return;
+
+    const labelId = Number(selectedLabels[issueId]);
+
+    if (!labelId) {
+      setLabelError("Please select a label first.");
+      return;
+    }
+
+    try {
+      setLabelError("");
+      setLabelActionIssueId(issueId);
+
+      await assignLabel(Number(projectId), issueId, labelId);
+      await fetchIssues();
+    } catch (err) {
+      console.error("Failed to assign label:", err);
+      setLabelError("Unable to assign label.");
+    } finally {
+      setLabelActionIssueId(null);
+    }
+  };
+
+  // Remove label from issue
+  const handleRemoveLabel = async (
+    issueId: number,
+    labelId: number
+  ) => {
+    if (!projectId) return;
+
+    try {
+      setLabelError("");
+      setLabelActionIssueId(issueId);
+
+      await removeLabel(Number(projectId), issueId, labelId);
+      await fetchIssues();
+    } catch (err) {
+      console.error("Failed to remove label:", err);
+      setLabelError("Unable to remove label.");
+    } finally {
+      setLabelActionIssueId(null);
+    }
+  };
+
   const getStatusClass = (status: string) => {
     switch (status) {
       case "OPEN":
@@ -274,7 +406,6 @@ function ProjectDetails() {
 
   return (
     <div className="dashboard">
-      {/* Back navigation */}
       <Link
         to="/projects"
         style={{
@@ -294,11 +425,8 @@ function ProjectDetails() {
       <div className="welcome-section">
         <div>
           <h1>{project.name}</h1>
-          <p>
-            {project.description || "No project description available."}
-          </p>
+          <p>{project.description || "No project description available."}</p>
         </div>
-
         <FolderKanban size={32} color="#a995ff" />
       </div>
 
@@ -331,6 +459,121 @@ function ProjectDetails() {
             <GitBranch size={15} />
             View GitHub repository
           </a>
+        )}
+      </div>
+
+      {/* Project labels management */}
+      <div className="panel" style={{ marginTop: "24px" }}>
+        <div className="panel-header">
+          <div>
+            <h3><Tag size={17} style={{ verticalAlign: "middle" }} /> Project Labels</h3>
+            <p>{labels.length} labels available</p>
+          </div>
+
+          <button
+            type="button"
+            className="create-button"
+            onClick={() => {
+              setShowLabelForm(!showLabelForm);
+              setLabelError("");
+            }}
+          >
+            {showLabelForm ? <X size={16} /> : <Plus size={16} />}
+            {showLabelForm ? "Close" : "Create Label"}
+          </button>
+        </div>
+
+        {labelError && (
+          <p style={{ color: "#ff6b6b", marginBottom: "12px" }}>
+            {labelError}
+          </p>
+        )}
+
+        {showLabelForm && (
+          <form onSubmit={handleCreateLabel} style={{ marginBottom: "20px" }}>
+            <div style={{ marginBottom: "12px" }}>
+              <label>Label Name</label>
+              <input
+                value={labelName}
+                onChange={(e) => setLabelName(e.target.value)}
+                placeholder="e.g. Bug, Feature, Backend"
+                maxLength={50}
+                required
+              />
+            </div>
+
+            <div style={{ marginBottom: "12px" }}>
+              <label>Description</label>
+              <input
+                value={labelDescription}
+                onChange={(e) => setLabelDescription(e.target.value)}
+                placeholder="Optional description"
+                maxLength={200}
+              />
+            </div>
+
+            <div style={{ marginBottom: "12px" }}>
+              <label>Label Color</label>
+              <input
+                type="color"
+                value={labelColor}
+                onChange={(e) => setLabelColor(e.target.value)}
+                style={{ width: "70px", height: "40px" }}
+              />
+            </div>
+
+            <button type="submit" className="create-button">
+              <Plus size={15} />
+              Save Label
+            </button>
+          </form>
+        )}
+
+        {labels.length === 0 ? (
+          <p style={{ color: "#999" }}>No labels created yet.</p>
+        ) : (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            {labels.map((label) => (
+              <div
+                key={label.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  padding: "7px 10px",
+                  borderRadius: "8px",
+                  background: "#202431",
+                  border: `1px solid ${label.color}`,
+                }}
+              >
+                <span
+                  style={{
+                    width: "10px",
+                    height: "10px",
+                    borderRadius: "50%",
+                    background: label.color,
+                  }}
+                />
+                <span>{label.name}</span>
+                {canDelete && (
+                  <button
+                    type="button"
+                    title="Delete label"
+                    onClick={() => handleDeleteLabel(label.id)}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      color: "#ff6b6b",
+                      cursor: "pointer",
+                      padding: "2px",
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
         )}
       </div>
 
@@ -429,6 +672,105 @@ function ProjectDetails() {
                   <h4>#{issue.id} {issue.title}</h4>
                   <p>{issue.description || "No description"}</p>
                   <p>Assignee: {issue.assigneeName || "Unassigned"}</p>
+
+                  {/* Display assigned labels */}
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "7px",
+                      marginTop: "10px",
+                    }}
+                  >
+                    {(issue.labels || []).map((label) => (
+                      <span
+                        key={label.id}
+                        style={{
+                          background: label.color,
+                          color: "#fff",
+                          padding: "4px 9px",
+                          borderRadius: "12px",
+                          fontSize: "12px",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        {label.name}
+                        <button
+                          type="button"
+                          title="Remove label"
+                          disabled={labelActionIssueId === issue.id}
+                          onClick={() =>
+                            handleRemoveLabel(issue.id, label.id)
+                          }
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: "#fff",
+                            cursor: "pointer",
+                            padding: 0,
+                            lineHeight: 1,
+                          }}
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Assign label */}
+                  {labels.length > 0 && (
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "8px",
+                        flexWrap: "wrap",
+                        marginTop: "12px",
+                      }}
+                    >
+                      <select
+                        aria-label={`Select label for issue ${issue.id}`}
+                        value={selectedLabels[issue.id] || ""}
+                        onChange={(e) =>
+                          setSelectedLabels((previous) => ({
+                            ...previous,
+                            [issue.id]: e.target.value,
+                          }))
+                        }
+                      >
+                        <option value="">Select a label</option>
+                        {labels
+                          .filter(
+                            (label) =>
+                              !(issue.labels || []).some(
+                                (assigned) => assigned.id === label.id
+                              )
+                          )
+                          .map((label) => (
+                            <option key={label.id} value={label.id}>
+                              {label.name}
+                            </option>
+                          ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        className="create-button"
+                        disabled={
+                          !selectedLabels[issue.id] ||
+                          labelActionIssueId === issue.id
+                        }
+                        onClick={() => handleAssignLabel(issue.id)}
+                        style={{ padding: "7px 12px" }}
+                      >
+                        <Tag size={14} />
+                        {labelActionIssueId === issue.id
+                          ? "Updating..."
+                          : "Assign Label"}
+                      </button>
+                    </div>
+                  )}
 
                   {/* Edit and Delete buttons */}
                   <div
@@ -548,7 +890,13 @@ function ProjectDetails() {
                       <p style={{ color: "#ff6b6b" }}>{editError}</p>
                     )}
 
-                    <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "10px",
+                        flexWrap: "wrap",
+                      }}
+                    >
                       <button
                         type="submit"
                         className="create-button"

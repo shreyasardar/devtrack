@@ -1,5 +1,6 @@
 
 import api from "./api";
+import type { Label } from "./label";
 
 export interface Issue {
   id: number;
@@ -11,6 +12,7 @@ export interface Issue {
   assigneeId?: number | null;
   assigneeName?: string | null;
   createdAt: string;
+  labels: Label[];
 }
 
 export interface CreateIssueRequest {
