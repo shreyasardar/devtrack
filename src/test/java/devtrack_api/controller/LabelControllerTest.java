@@ -7,14 +7,18 @@ import devtrack_api.service.LabelService;
 import devtrack_api.service.JwtService;
 import devtrack_api.service.CustomUserDetailsService;
 
+import jakarta.servlet.ServletException;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -37,7 +41,9 @@ class LabelControllerTest {
     @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
 
+    // ADMIN CAN CREATE LABEL
     @Test
+    @WithMockUser(roles = "ADMIN")
     void createLabelShouldReturnCreated() throws Exception {
 
         LabelRequest request = new LabelRequest();
@@ -69,87 +75,132 @@ class LabelControllerTest {
         );
     }
 
+    // DEVELOPER CANNOT CREATE LABEL
     @Test
-void getProjectLabelsShouldReturnOk() throws Exception {
+    @WithMockUser(roles = "DEVELOPER")
+    void developerCannotCreateLabel() throws Exception {
 
-    LabelResponse response = new LabelResponse(
-            1L,
-            "Bug",
-            "Bug-related issues",
-            "#FF5733",
-            1L
-    );
+        LabelRequest request = new LabelRequest();
+        request.setName("Bug");
+        request.setDescription("Bug-related issues");
+        request.setColor("#FF5733");
 
-    when(labelService.getProjectLabels(1L))
-            .thenReturn(java.util.Collections.singletonList(response));
+        assertThrows(
+                ServletException.class,
+                () -> mockMvc.perform(post("/api/projects/1/labels")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(new com.fasterxml.jackson.databind.ObjectMapper()
+                                .writeValueAsString(request)))
+        );
 
-    mockMvc.perform(get("/api/projects/1/labels"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].name").value("Bug"));
+        verify(labelService, never())
+                .createLabel(eq(1L), any(LabelRequest.class));
+    }
 
-    verify(labelService).getProjectLabels(1L);
-}
+    // DEVELOPER CAN VIEW LABELS
+    @Test
+    @WithMockUser(roles = "DEVELOPER")
+    void getProjectLabelsShouldReturnOk() throws Exception {
 
-@Test
-void deleteLabelShouldReturnNoContent() throws Exception {
+        LabelResponse response = new LabelResponse(
+                1L,
+                "Bug",
+                "Bug-related issues",
+                "#FF5733",
+                1L
+        );
 
-    doNothing().when(labelService).deleteLabel(1L, 1L);
+        when(labelService.getProjectLabels(1L))
+                .thenReturn(java.util.Collections.singletonList(response));
 
-    mockMvc.perform(delete("/api/projects/1/labels/1"))
-            .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/projects/1/labels"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Bug"));
 
-    verify(labelService).deleteLabel(1L, 1L);
-}
+        verify(labelService).getProjectLabels(1L);
+    }
 
-@Test
-void createLabelWithEmptyNameShouldReturnBadRequest() throws Exception {
+    // ADMIN CAN DELETE LABEL
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void deleteLabelShouldReturnNoContent() throws Exception {
 
-    LabelRequest request = new LabelRequest();
-    request.setName("");
-    request.setDescription("Invalid label");
-    request.setColor("#FF5733");
+        doNothing().when(labelService).deleteLabel(1L, 1L);
 
-    mockMvc.perform(post("/api/projects/1/labels")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(new com.fasterxml.jackson.databind.ObjectMapper()
-                            .writeValueAsString(request)))
-            .andExpect(status().isBadRequest());
+        mockMvc.perform(delete("/api/projects/1/labels/1"))
+                .andExpect(status().isNoContent());
 
-    verify(labelService, never())
-            .createLabel(eq(1L), any(LabelRequest.class));
-}
-@Test
-void createLabelWithLongNameShouldReturnBadRequest() throws Exception {
+        verify(labelService).deleteLabel(1L, 1L);
+    }
 
-    LabelRequest request = new LabelRequest();
-    request.setName("A".repeat(51));
-    request.setDescription("Testing label name length");
-    request.setColor("#FF5733");
+    // DEVELOPER CANNOT DELETE LABEL
+    @Test
+    @WithMockUser(roles = "DEVELOPER")
+    void developerCannotDeleteLabel() throws Exception {
 
-    mockMvc.perform(post("/api/projects/1/labels")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(new com.fasterxml.jackson.databind.ObjectMapper()
-                            .writeValueAsString(request)))
-            .andExpect(status().isBadRequest());
+        assertThrows(
+                ServletException.class,
+                () -> mockMvc.perform(delete("/api/projects/1/labels/1"))
+        );
 
-    verify(labelService, never())
-            .createLabel(eq(1L), any(LabelRequest.class));
-}
-@Test
-void createLabelWithInvalidColorShouldReturnBadRequest() throws Exception {
+        verify(labelService, never())
+                .deleteLabel(1L, 1L);
+    }
 
-    LabelRequest request = new LabelRequest();
-    request.setName("Bug");
-    request.setDescription("Invalid color test");
-    request.setColor("red");
+    // EMPTY LABEL NAME VALIDATION
+    @Test
+    void createLabelWithEmptyNameShouldReturnBadRequest() throws Exception {
 
-    mockMvc.perform(post("/api/projects/1/labels")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(new com.fasterxml.jackson.databind.ObjectMapper()
-                            .writeValueAsString(request)))
-            .andExpect(status().isBadRequest());
+        LabelRequest request = new LabelRequest();
+        request.setName("");
+        request.setDescription("Invalid label");
+        request.setColor("#FF5733");
 
-    verify(labelService, never())
-            .createLabel(eq(1L), any(LabelRequest.class));
-}
+        mockMvc.perform(post("/api/projects/1/labels")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(new com.fasterxml.jackson.databind.ObjectMapper()
+                                .writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verify(labelService, never())
+                .createLabel(eq(1L), any(LabelRequest.class));
+    }
+
+    // LONG LABEL NAME VALIDATION
+    @Test
+    void createLabelWithLongNameShouldReturnBadRequest() throws Exception {
+
+        LabelRequest request = new LabelRequest();
+        request.setName("A".repeat(51));
+        request.setDescription("Testing label name length");
+        request.setColor("#FF5733");
+
+        mockMvc.perform(post("/api/projects/1/labels")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(new com.fasterxml.jackson.databind.ObjectMapper()
+                                .writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verify(labelService, never())
+                .createLabel(eq(1L), any(LabelRequest.class));
+    }
+
+    // INVALID COLOR VALIDATION
+    @Test
+    void createLabelWithInvalidColorShouldReturnBadRequest() throws Exception {
+
+        LabelRequest request = new LabelRequest();
+        request.setName("Bug");
+        request.setDescription("Invalid color test");
+        request.setColor("red");
+
+        mockMvc.perform(post("/api/projects/1/labels")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(new com.fasterxml.jackson.databind.ObjectMapper()
+                                .writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verify(labelService, never())
+                .createLabel(eq(1L), any(LabelRequest.class));
+    }
 }

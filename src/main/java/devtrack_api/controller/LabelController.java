@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -23,8 +24,9 @@ public class LabelController {
         this.labelService = labelService;
     }
 
-    // CREATE LABEL
+    // CREATE LABEL - ADMIN ONLY
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<LabelResponse> createLabel(
             @PathVariable Long projectId,
             @Valid @RequestBody LabelRequest request) {
@@ -38,7 +40,7 @@ public class LabelController {
                 .body(response);
     }
 
-    // GET ALL LABELS FOR A PROJECT
+    // GET ALL LABELS - AUTHENTICATED USERS
     @GetMapping
     public ResponseEntity<List<LabelResponse>> getProjectLabels(
             @PathVariable Long projectId) {
@@ -48,8 +50,9 @@ public class LabelController {
         );
     }
 
-    // DELETE LABEL
+    // DELETE LABEL - ADMIN ONLY
     @DeleteMapping("/{labelId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteLabel(
             @PathVariable Long projectId,
             @PathVariable Long labelId) {

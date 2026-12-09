@@ -46,8 +46,10 @@ function ProjectDetails() {
   const { projectId } = useParams<{ projectId: string }>();
 
   const user = getCurrentUser();
-  const canDelete =
-    user?.role === "ADMIN" || user?.role === "MANAGER";
+
+  const isAdmin = user?.role === "ADMIN";
+  const canDeleteIssue =
+    isAdmin || user?.role === "MANAGER";
 
   const [project, setProject] = useState<Project | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
@@ -275,7 +277,7 @@ function ProjectDetails() {
     }
   };
 
-  // Create project label
+  // Create project label - ADMIN only
   const handleCreateLabel = async (
     event: React.FormEvent<HTMLFormElement>
   ) => {
@@ -304,9 +306,9 @@ function ProjectDetails() {
     }
   };
 
-  // Delete project label
+  // Delete project label - ADMIN only
   const handleDeleteLabel = async (labelId: number) => {
-    if (!projectId) return;
+    if (!projectId || !isAdmin) return;
 
     const confirmed = window.confirm(
       "Are you sure you want to delete this label?"
@@ -341,6 +343,12 @@ function ProjectDetails() {
       setLabelActionIssueId(issueId);
 
       await assignLabel(Number(projectId), issueId, labelId);
+
+      setSelectedLabels((previous) => ({
+        ...previous,
+        [issueId]: "",
+      }));
+
       await fetchIssues();
     } catch (err) {
       console.error("Failed to assign label:", err);
@@ -466,21 +474,25 @@ function ProjectDetails() {
       <div className="panel" style={{ marginTop: "24px" }}>
         <div className="panel-header">
           <div>
-            <h3><Tag size={17} style={{ verticalAlign: "middle" }} /> Project Labels</h3>
+            <h3>
+              <Tag size={17} style={{ verticalAlign: "middle" }} /> Project Labels
+            </h3>
             <p>{labels.length} labels available</p>
           </div>
 
-          <button
-            type="button"
-            className="create-button"
-            onClick={() => {
-              setShowLabelForm(!showLabelForm);
-              setLabelError("");
-            }}
-          >
-            {showLabelForm ? <X size={16} /> : <Plus size={16} />}
-            {showLabelForm ? "Close" : "Create Label"}
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              className="create-button"
+              onClick={() => {
+                setShowLabelForm(!showLabelForm);
+                setLabelError("");
+              }}
+            >
+              {showLabelForm ? <X size={16} /> : <Plus size={16} />}
+              {showLabelForm ? "Close" : "Create Label"}
+            </button>
+          )}
         </div>
 
         {labelError && (
@@ -489,7 +501,7 @@ function ProjectDetails() {
           </p>
         )}
 
-        {showLabelForm && (
+        {isAdmin && showLabelForm && (
           <form onSubmit={handleCreateLabel} style={{ marginBottom: "20px" }}>
             <div style={{ marginBottom: "12px" }}>
               <label>Label Name</label>
@@ -555,7 +567,8 @@ function ProjectDetails() {
                   }}
                 />
                 <span>{label.name}</span>
-                {canDelete && (
+
+                {isAdmin && (
                   <button
                     type="button"
                     title="Delete label"
@@ -586,6 +599,7 @@ function ProjectDetails() {
           </div>
 
           <button
+            type="button"
             className="create-button"
             onClick={() => {
               setShowForm(!showForm);
@@ -791,7 +805,7 @@ function ProjectDetails() {
                       Edit Issue
                     </button>
 
-                    {canDelete && (
+                    {canDeleteIssue && (
                       <button
                         type="button"
                         className="create-button"
