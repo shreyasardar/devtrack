@@ -65,3 +65,5 @@ target/
 .vscode/
 *.iml
 
+# Local benchmark configuration
+/src/main/resources/application-benchmark.properties
