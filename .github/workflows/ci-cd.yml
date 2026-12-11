@@ -25,6 +25,9 @@ jobs:
 
       - name: Run Tests
         run: chmod +x mvnw && ./mvnw -B clean verify
+        env:
+          JWT_SECRET: "ZGV2dHJhY2stY2ktdGVzdC1qd3Qtc2VjcmV0LWtleS0zMi1ieXRlcw=="
+          GITHUB_WEBHOOK_SECRET: "ci-test-webhook-secret"
 
   docker-build:
     name: Build Docker Image
