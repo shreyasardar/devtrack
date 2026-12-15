@@ -1,8 +1,14 @@
 # DevTrack – Full-Stack Project & Issue Tracking Platform
 
-DevTrack is a full-stack project and issue tracking platform designed to help teams organize projects, manage tasks, track bugs, and collaborate efficiently. It integrates with GitHub to synchronize repository activity and track commits.
+A full-stack issue tracking platform built with Spring Boot, React, and PostgreSQL. It supports project management, issue tracking, authentication, collaboration, and GitHub integration.
 
-## Features
+## 🚀 Live Demo
+
+- **Frontend:** [https://devtrack-bv1.pages.dev](https://devtrack-bv1.pages.dev)
+- **Backend:** Deployed on Render
+- **Database:** PostgreSQL hosted on Neon
+
+## ✨ Features
 
 - **Authentication & Authorization:** Secure authentication using Spring Security and JWT.
 - **Project Management:** Create, update, view, and manage projects.
@@ -13,23 +19,24 @@ DevTrack is a full-stack project and issue tracking platform designed to help te
 - **Notifications:** Keep track of relevant project and issue updates.
 - **GitHub Integration:** Connect repositories, synchronize commits, and process GitHub webhook events.
 
-## Tech Stack
+## 🛠️ Tech Stack
 
 | Category | Technologies |
 |---|---|
 | Language | Java 21 |
 | Backend | Spring Boot |
 | Security | Spring Security, JWT |
+| Frontend | React, TypeScript |
 | Database | SQLite (local), PostgreSQL (production) |
 | ORM | Spring Data JPA, Hibernate |
 | Build Tool | Maven |
-| Containerization | Docker |
+| Containerization | Docker, Docker Compose |
 | CI/CD | GitHub Actions |
-| Cloud Deployment | Render |
+| Cloud Deployment | Render, Cloudflare Pages |
 | Container Orchestration | Kubernetes (kind) |
 | Version Control | Git, GitHub |
 
-## Architecture
+## 🏗️ Architecture
 
 The application follows a layered backend architecture:
 
@@ -39,7 +46,7 @@ The application follows a layered backend architecture:
 - **Entity Layer:** Represents database entities.
 - **Security Layer:** Handles authentication and authorization.
 
-## Docker
+## 🐳 Docker
 
 DevTrack uses a multi-stage Dockerfile to build and package the Spring Boot application.
 
@@ -55,7 +62,7 @@ Run the container:
 docker run -p 8080:8080 devtrack:latest
 ```
 
-## CI/CD Pipeline
+## ⚙️ CI/CD Pipeline
 
 GitHub Actions automates the continuous integration process.
 
@@ -66,18 +73,19 @@ The pipeline:
 3. Runs Maven tests and verification.
 4. Builds the Docker image.
 
-Render is configured to deploy automatically after CI checks pass.
+Render is configured to deploy automatically after successful CI checks.
 
-## Cloud Deployment
+## ☁️ Cloud Deployment
 
-The backend is deployed on Render.
+The application uses the following deployment setup:
 
-- Production database: PostgreSQL.
-- Production configuration: `application-prod.properties`.
-- Environment-based configuration for database credentials and application secrets.
-- Automatic deployment after successful CI checks.
+- **Frontend:** Deployed on Cloudflare Pages.
+- **Backend:** Spring Boot application deployed on Render.
+- **Database:** PostgreSQL hosted on Neon.
+- **Configuration:** Production settings managed through environment-based configuration.
+- **Secrets:** Database credentials and application secrets are supplied through environment variables.
 
-## Kubernetes Deployment
+## ☸️ Kubernetes Deployment
 
 DevTrack has also been deployed locally using Kubernetes with kind.
 
@@ -89,12 +97,14 @@ The Kubernetes setup includes:
 - Spring Boot backend deployed using a Kubernetes Deployment.
 - Kubernetes Service for backend access.
 - Two backend replicas for horizontal scaling.
+- Kubernetes Secrets for sensitive configuration.
+- Readiness and liveness probes for application health checks.
 
 ### Kubernetes Features Demonstrated
 
 **Horizontal Scaling**
 
-Scaled the backend Deployment from one to two replicas:
+Configured the backend Deployment to run two replicas:
 
 ```bash
 kubectl scale deployment devtrack-backend --replicas=2
@@ -123,17 +133,17 @@ Forward the backend Service port:
 kubectl port-forward service/devtrack-backend-service 8080:8080
 ```
 
-Open:
+Access the application locally:
 
 ```text
 http://localhost:8080/
 ```
 
-## Testing & Code Quality
+## 🧪 Testing & Code Quality
 
-- Unit and integration testing using JUnit and Mockito.
+- Automated testing using JUnit and Mockito.
 - Code coverage measurement using JaCoCo.
-- Approximately **89.4% line coverage** in the latest reported coverage run.
+- 161 tests and approximately **89.4% line coverage** in the reported test run.
 
 Run tests:
 
@@ -147,7 +157,7 @@ Generate the JaCoCo report:
 target/site/jacoco/index.html
 ```
 
-## Getting Started
+## 🚀 Getting Started
 
 ### Prerequisites
 
@@ -159,19 +169,19 @@ target/site/jacoco/index.html
 ### Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd devtrack-api
+git clone https://github.com/shreyasardar/devtrack.git
+cd devtrack
 ```
 
 ### Run the Application
 
-Windows:
+**Windows:**
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-Linux/macOS:
+**Linux/macOS:**
 
 ```bash
 ./mvnw spring-boot:run
@@ -183,43 +193,46 @@ The backend starts at:
 http://localhost:8080
 ```
 
+Make sure the required database and environment variables are configured before starting the application.
+
 ### Run Tests
 
-Windows:
+**Windows:**
 
 ```powershell
 .\mvnw.cmd clean verify
 ```
 
-Linux/macOS:
+**Linux/macOS:**
 
 ```bash
 ./mvnw clean verify
 ```
 
-## GitHub Integration
+## 🔗 GitHub Integration
 
 DevTrack integrates with GitHub to:
 
 - Connect GitHub repositories with projects.
 - Synchronize repository commits.
 - Receive webhook events.
+- Verify webhook signatures using HMAC-SHA256.
 - Track repository activity within the application.
 
-## Future Improvements
+## 🔮 Future Improvements
 
 - Publish Docker images to GitHub Container Registry (GHCR).
 - Implement cloud-based Kubernetes deployment.
 - Improve analytics and project dashboards.
 - Enhance team collaboration features.
 
-## Author
+## 👩‍💻 Author
 
 **Shreya Sardar**
 
 B.Tech – Artificial Intelligence and Data Science
 
-GitHub: [Your GitHub Profile](https://github.com/)
+[GitHub Profile](https://github.com/shreyasardar)
 
 ---
 
