@@ -1,29 +1,29 @@
 # DevTrack – Full-Stack Project & Issue Tracking Platform
 
-A full-stack issue tracking platform built with Spring Boot, React, and PostgreSQL. It supports project management, issue tracking, authentication, collaboration, and GitHub integration.
+A full-stack project and issue tracking platform built with Spring Boot, React, TypeScript and PostgreSQL. DevTrack helps teams manage projects, track issues, collaborate through comments, monitor activity and integrate GitHub repository updates.
 
 ## 🚀 Live Demo
 
-- **Frontend:** [https://devtrack-bv1.pages.dev](https://devtrack-bv1.pages.dev)
-- **Backend:** Deployed on Render
+- **Frontend:** [DevTrack](https://devtrack-bv1.pages.dev)
+- **Backend:** [DevTrack API](https://devtrack-api-38yz.onrender.com)
 - **Database:** PostgreSQL hosted on Neon
 
 ## ✨ Features
 
 - **Authentication & Authorization:** Secure authentication using Spring Security and JWT.
-- **Project Management:** Create, update, view, and manage projects.
-- **Issue Tracking:** Create and manage issues with status and priority tracking.
+- **Project Management:** Create, update, view and manage projects.
+- **Issue Tracking:** Create and manage issues with status, priority and assignment tracking.
 - **Comments:** Collaborate through comments on issues.
 - **Labels:** Categorize and organize issues using labels.
 - **Activity Logs:** Track important actions and changes across projects.
 - **Notifications:** Keep track of relevant project and issue updates.
-- **GitHub Integration:** Connect repositories, synchronize commits, and process GitHub webhook events.
+- **GitHub Integration:** Connect repositories, synchronize commits and process GitHub webhook events.
 
 ## 🛠️ Tech Stack
 
 | Category | Technologies |
 |---|---|
-| Language | Java 21 |
+| Languages | Java 21, TypeScript |
 | Backend | Spring Boot |
 | Security | Spring Security, JWT |
 | Frontend | React, TypeScript |
@@ -38,13 +38,15 @@ A full-stack issue tracking platform built with Spring Boot, React, and PostgreS
 
 ## 🏗️ Architecture
 
-The application follows a layered backend architecture:
+The backend follows a layered architecture:
 
 - **Controller Layer:** Handles HTTP requests and API responses.
 - **Service Layer:** Contains application business logic.
 - **Repository Layer:** Manages database operations using Spring Data JPA.
 - **Entity Layer:** Represents database entities.
 - **Security Layer:** Handles authentication and authorization.
+
+The backend exposes 38 REST API handler mappings across its controllers.
 
 ## 🐳 Docker
 
@@ -62,6 +64,8 @@ Run the container:
 docker run -p 8080:8080 devtrack:latest
 ```
 
+Configure the required database connection and application environment variables before running the container.
+
 ## ⚙️ CI/CD Pipeline
 
 GitHub Actions automates the continuous integration process.
@@ -73,7 +77,7 @@ The pipeline:
 3. Runs Maven tests and verification.
 4. Builds the Docker image.
 
-Render is configured to deploy automatically after successful CI checks.
+Render is configured for automatic deployment following successful CI checks.
 
 ## ☁️ Cloud Deployment
 
@@ -83,7 +87,7 @@ The application uses the following deployment setup:
 - **Backend:** Spring Boot application deployed on Render.
 - **Database:** PostgreSQL hosted on Neon.
 - **Configuration:** Production settings managed through environment-based configuration.
-- **Secrets:** Database credentials and application secrets are supplied through environment variables.
+- **Secrets:** Database credentials and application secrets supplied through environment variables.
 
 ## ☸️ Kubernetes Deployment
 
@@ -137,21 +141,36 @@ Access the application locally:
 
 ```text
 http://localhost:8080/
+
+
+## 📸 Screenshots
+
+### Dashboard
+![DevTrack Dashboard](frontend/public/screenshots/dashboard.png)
 ```
 
 ## 🧪 Testing & Code Quality
 
 - Automated testing using JUnit and Mockito.
 - Code coverage measurement using JaCoCo.
-- 161 tests and approximately **89.4% line coverage** in the reported test run.
+- **163 automated tests passed** in the latest verification run.
+- **89% line coverage**, **88% instruction coverage** and **75% branch coverage** in the latest JaCoCo report.
 
-Run tests:
+Run tests and verification:
+
+**Windows:**
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+**Linux/macOS:**
 
 ```bash
 ./mvnw clean verify
 ```
 
-Generate the JaCoCo report:
+Generate and view the JaCoCo report:
 
 ```text
 target/site/jacoco/index.html
@@ -173,7 +192,7 @@ git clone https://github.com/shreyasardar/devtrack.git
 cd devtrack
 ```
 
-### Run the Application
+### Run the Backend
 
 **Windows:**
 
