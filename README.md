@@ -226,7 +226,24 @@ Make sure the required database and environment variables are configured before 
 
 ```bash
 ./mvnw clean verify
+
 ```
+
+### Mobile Application
+- React Native
+- Expo
+- TypeScript
+- Expo SecureStore
+- Expo SQLite
+
+
+### Mobile Application Features
+- JWT-based user authentication
+- Project listing and navigation
+- Issue tracking and filtering by status and priority
+- Issue details and comments
+- Secure token storage
+- SQLite database setup for local data storage
 
 ## 🔗 GitHub Integration
 
