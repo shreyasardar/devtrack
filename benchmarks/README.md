@@ -98,3 +98,46 @@ Both configured thresholds passed:
 - HTTP failure rate below 1%.
 
 **Note:** This was an additional run, not a directly controlled replica comparison. Its results are reported separately from the initial one-replica versus two-replica experiment.
+
+
+
+
+
+## Repeated Benchmark Comparison
+
+To improve measurement reliability, three benchmark runs were performed for each Kubernetes deployment configuration using the same k6 workload.
+
+### Test Configuration
+
+- Virtual users: 50
+- Test duration: 90 seconds per run
+- Runs per configuration: 3
+- Workload: 70% issue listing, 20% issue searching, 10% issue creation
+- Environment: Local Kubernetes (kind)
+- Error threshold: Less than 1%
+- P95 latency threshold: Below 500 ms
+
+### Results
+
+| Metric | 1 Replica | 2 Replicas |
+|---|---:|---:|
+| Average throughput (req/s) | 190.68 | 189.14 |
+| Average latency (ms) | 17.60 | 18.83 |
+| Average P50 latency (ms) | 7.53 | 10.59 |
+| Median P95 latency (ms) | 27.13 | 39.71 |
+| HTTP error rate | 0% | 0% |
+| Number of runs | 3 | 3 |
+
+### Analysis
+
+Both configurations passed the configured performance thresholds with zero HTTP failures.
+
+Under the tested workload, increasing backend replicas from one to two did not improve throughput or latency. The two-replica configuration showed slightly lower throughput and higher median P95 latency.
+
+This suggests that adding replicas alone did not improve performance under the tested conditions. Further investigation into database capacity, resource utilization, and request distribution would be needed to identify the bottleneck.
+
+Results represent measurements from a local kind Kubernetes cluster and should not be interpreted as production-scale performance guarantees.
+
+### Reproducibility
+
+Individual k6 JSON summary exports for all six runs are stored in `benchmarks/results/`.
